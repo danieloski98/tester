@@ -6,6 +6,7 @@ import { Chat, ChatSchema } from '@/schemas/Chat.schema';
 import { ChatMessage, ChatMessageSchema } from '@/schemas/ChatMessage.schema';
 import { User, UserSchema } from '@/schemas/User.schema';
 import { JwtService } from '@nestjs/jwt';
+import { UserModule } from '../user/user.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { JwtService } from '@nestjs/jwt';
       { name: ChatMessage.name, schema: ChatMessageSchema },
       { name: User.name, schema: UserSchema },
     ]),
+    UserModule, // <-- provides UserService
   ],
   controllers: [MessagingController],
   providers: [MessagingService, JwtService],

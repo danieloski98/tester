@@ -14,13 +14,16 @@ import {
 import { ReturnType } from '@common/classes/ReturnType';
 import { PaginatedReturnType } from '@common/classes/PaginatedReturnType';
 import { PaginationQueryDto } from '@modules/business/dto/pagination-query.dto';
+import { User } from '@/schemas/User.schema';
+import { UserService } from '../user/user.service';
 
 @Injectable()
 export class MessagingService {
   constructor(
     @InjectModel(Chat.name) private readonly chatModel: Model<ChatDocument>,
-    @InjectModel(ChatMessage.name)
-    private readonly chatMessageModel: Model<ChatMessageDocument>,
+    @InjectModel(User.name) private readonly userModel: Model<User>,
+    @InjectModel(ChatMessage.name) private readonly chatMessageModel: Model<ChatMessageDocument>,
+    private userService: UserService,
   ) {}
 
   private getErrorMessage(error: unknown): string {
@@ -168,10 +171,14 @@ export class MessagingService {
         this.chatModel.countDocuments(filter),
       ]);
 
+      const enrichedUserChat = await Promise.all(
+        data.map(async (chat) => this.enrichedUserChat(chat)),
+      );
+
       return new PaginatedReturnType<ChatDocument[]>({
         success: true,
         message: 'User chats fetched',
-        data,
+        data: enrichedUserChat,
         page,
         total,
       });
@@ -205,10 +212,14 @@ export class MessagingService {
         this.chatMessageModel.countDocuments(filter),
       ]);
 
+      const enrichedMessage = await Promise.all(
+        data.map(async (chat) => this.enrichedMessages(chat)),
+      );
+
       return new PaginatedReturnType<ChatMessageDocument[]>({
         success: true,
         message: 'Chat messages fetched',
-        data,
+        data: enrichedMessage,
         page,
         total,
       });
@@ -268,5 +279,32 @@ export class MessagingService {
         throw error;
       throw new BadRequestException(this.getErrorMessage(error));
     }
+  }
+ 
+  async enrichedUserChat(data: ChatDocument) { 
+
+    const sender = await this.userModel.findById(data.senderId);
+    const recipient = await this.userModel.findById(data.recipientId); 
+
+    const creator = await this.userService.enrichUser(sender as any);
+    const reciever = await this.userService.enrichUser(recipient as any);
+
+    return {
+      ...data, 
+      sender: creator,
+      reciever,
+    };
+  }
+
+  async enrichedMessages(data: ChatMessageDocument) { 
+
+    const sender = await this.userModel.findById(data.senderId); 
+
+    const creator = await this.userService.enrichUser(sender as any); 
+    
+    return {
+      ...data, 
+      sender: creator, 
+    };
   }
 }
