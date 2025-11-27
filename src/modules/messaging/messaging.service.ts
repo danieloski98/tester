@@ -291,7 +291,7 @@ export class MessagingService {
 
     return {
       ...data, 
-      sender: creator,
+      creator,
       reciever,
     };
   }
